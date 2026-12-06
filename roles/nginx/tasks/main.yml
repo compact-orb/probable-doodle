@@ -19,6 +19,7 @@
   ansible.builtin.lineinfile:
     path: /etc/nginx/nginx.conf
     insertafter: '^http \{'
+    regexp: '^\s*include\s+(/etc/nginx/)?conf\.d/\*\.conf;'
     line: "\tinclude conf.d/*.conf;"
     state: present
   notify: Reload nginx
