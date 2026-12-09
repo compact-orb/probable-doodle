@@ -1,5 +1,5 @@
 ---
-- name: Copy ansible-pull service to /etc/systemd/system
+- name: Install ansible-pull service
   ansible.builtin.copy:
     src: ansible-pull-probable-doodle.service
     dest: /etc/systemd/system/ansible-pull-probable-doodle.service
@@ -8,7 +8,7 @@
     mode: '0644'
   notify: Reload systemd manager
 
-- name: Copy ansible-pull timer to /etc/systemd/system
+- name: Install ansible-pull timer
   ansible.builtin.copy:
     src: ansible-pull-probable-doodle.timer
     dest: /etc/systemd/system/ansible-pull-probable-doodle.timer
@@ -16,6 +16,33 @@
     group: root
     mode: '0644'
   notify: Reload systemd manager
+
+- name: Install ansible-apply service
+  ansible.builtin.copy:
+    src: ansible-apply-probable-doodle.service
+    dest: /etc/systemd/system/ansible-apply-probable-doodle.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd manager
+
+- name: Install ansible-apply path watcher
+  ansible.builtin.copy:
+    src: ansible-apply-probable-doodle.path
+    dest: /etc/systemd/system/ansible-apply-probable-doodle.path
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd manager
+
+- name: Flush handlers before enabling ansible-pull units
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start ansible-apply path watcher
+  ansible.builtin.systemd_service:
+    name: ansible-apply-probable-doodle.path
+    enabled: true
+    state: "{{ 'started' if systemd_is_booted else omit }}"
 
 - name: Enable and start ansible-pull timer
   ansible.builtin.systemd_service:

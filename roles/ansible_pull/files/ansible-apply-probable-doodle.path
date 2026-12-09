@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch probable-doodle secrets for immediate Ansible apply
+
+[Path]
+PathChanged=/etc/ansible/secrets.d/probable-doodle.yml
+Unit=ansible-apply-probable-doodle.service
+
+[Install]
+WantedBy=multi-user.target

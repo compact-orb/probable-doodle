@@ -24,9 +24,23 @@
     state: present
   notify: Reload nginx
 
+- name: Remove legacy mail-mcp virtual host file
+  ansible.builtin.file:
+    path: /etc/nginx/conf.d/mail-mcp.conf
+    state: absent
+  notify: Reload nginx
+
 - name: Configure virtual host and Let's Encrypt TLS certificate
   when: domain_name | default('') != ''
   block:
+    - name: Ensure NGINX locations directory exists
+      ansible.builtin.file:
+        path: "/etc/nginx/locations.d/{{ domain_name }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
     - name: Check for Let's Encrypt TLS certificate
       ansible.builtin.stat:
         path: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
@@ -34,8 +48,8 @@
 
     - name: Template initial NGINX configuration for ACME challenge
       ansible.builtin.template:
-        src: mail-mcp.conf
-        dest: /etc/nginx/conf.d/mail-mcp.conf
+        src: vhost.conf
+        dest: "/etc/nginx/conf.d/{{ domain_name }}.conf"
         owner: root
         group: root
         mode: '0644'
@@ -51,15 +65,21 @@
 
     - name: Issue Let's Encrypt TLS certificate via certbot
       ansible.builtin.command:
-        cmd: >
-          certbot certonly
-          --agree-tos
-          --deploy-hook "systemctl reload nginx"
-          --email {{ certbot_email }}
-          --no-eff-email
-          --webroot
-          -d {{ domain_name }}
-          -w /var/www/letsencrypt
+        argv:
+          - certbot
+          - certonly
+          - --agree-tos
+          - --deploy-hook
+          - systemctl reload nginx.service
+          - --email
+          - "{{ certbot_email }}"
+          - --no-eff-email
+          - --non-interactive
+          - --webroot
+          - -d
+          - "{{ domain_name }}"
+          - -w
+          - /var/www/letsencrypt
       when:
         - systemd_is_booted
         - certbot_email | default('') != ''
@@ -70,14 +90,26 @@
         path: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
       register: _cert_stat
 
-    - name: Template NGINX mail-mcp configuration
+    - name: Template shared NGINX virtual host
       ansible.builtin.template:
-        src: mail-mcp.conf
-        dest: /etc/nginx/conf.d/mail-mcp.conf
+        src: vhost.conf
+        dest: "/etc/nginx/conf.d/{{ domain_name }}.conf"
         owner: root
         group: root
         mode: '0644'
       notify: Reload nginx
+
+    - name: Template mail-mcp location snippet
+      ansible.builtin.template:
+        src: mail-mcp.conf
+        dest: "/etc/nginx/locations.d/{{ domain_name }}/mail-mcp.conf"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload nginx
+
+- name: Flush handlers before enabling nginx
+  ansible.builtin.meta: flush_handlers
 
 - name: Enable and start nginx service
   ansible.builtin.systemd_service:

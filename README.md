@@ -1,10 +1,14 @@
 # probable-doodle
 
-Ansible playbook to manage `mail-mcp` and NGINX.
+Ansible playbook to provision a Gentoo Linux `mail-mcp` server directly behind NGINX HTTPS.
+
+## Prerequisites
+
+Configure the `automatic-journey` Gentoo overlay and `optimize` profile (for example via `potential-memory`), and emerge `app-crypt/certbot`, `net-mail/mail-mcp`, and `www-servers/nginx`. Portage configuration and package installation are left to Portage rather than this playbook.
 
 ## Secrets Setup
 
-Place secrets in `/etc/ansible/secrets.yml` on the target host:
+Place host-specific secrets in `/etc/ansible/secrets.d/probable-doodle.yml`:
 
 ```yaml
 ---
@@ -40,10 +44,16 @@ secrets:
     refresh_token: "google-oauth-refresh-token"
 ```
 
-Set permissions:
+Lock down permissions:
+
 ```bash
-chmod 0600 /etc/ansible/secrets.yml
+sudo install --directory --mode=0700 /etc/ansible/secrets.d
+sudo chmod 0600 /etc/ansible/secrets.d/probable-doodle.yml
 ```
+
+Settings and OAuth tokens are written to `/etc/mail-mcp/mail-mcp.env`. After initial deployment, `ansible-apply-probable-doodle.path` watches `/etc/ansible/secrets.d/probable-doodle.yml` and re-applies `local.yml` automatically on save so secret updates take effect without waiting for a git commit.
+
+NGINX restricts `/<mcp_secret_path>/mcp` to Bunny CDN edge IPs via `roles/bunny_cdn` and co-hosts cleanly with other playbooks via `/etc/nginx/conf.d/<domain_name>.conf` and `/etc/nginx/locations.d/<domain_name>/*.conf`. In Bunny Pull Zone settings, disable response buffering, compression, and caching on `/<mcp_secret_path>/mcp`.
 
 ## Deployment
 

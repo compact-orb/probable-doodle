@@ -1,9 +1,11 @@
 [Unit]
 After=network-online.target
+Description=Pull and apply probable-doodle Ansible playbook
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/bin/ansible-pull \
+ExecStart=/usr/bin/flock /run/ansible-local.lock \
+    /usr/bin/ansible-pull \
     --directory=/var/lib/ansible/probable-doodle \
     --only-if-changed \
     --url=https://github.com/compact-orb/probable-doodle.git
@@ -20,6 +22,5 @@ ProtectKernelModules=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
-SuccessExitStatus=0
 SystemCallArchitectures=native
 Type=oneshot

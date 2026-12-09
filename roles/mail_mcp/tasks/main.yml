@@ -14,7 +14,11 @@
     owner: root
     group: root
     mode: '0600'
+  no_log: true
   notify: Restart mail-mcp
+
+- name: Flush handlers before starting mail-mcp
+  ansible.builtin.meta: flush_handlers
 
 - name: Enable mail-mcp service
   ansible.builtin.systemd_service:
